@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>coffee.Gavish.ai — Interactive 3D Espresso &amp; Milk Steaming Coach</title>
+    <meta
+      name="description"
+      content="Learn to operate your exact espresso machine and grinder in interactive 3D. Explore machines from Breville Barista Express to Jura Super-Automatic, Lelit Bianca, and Flair 58 with live controls and sound."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%231e1814'/><text x='32' y='43' font-size='32' text-anchor='middle'>☕</text></svg>"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Interactive 360° 3D Coffee Bar Canvas -->
+      <div id="canvas-wrap" aria-label="Interactive 3D espresso bar — drag to orbit, scroll or pinch to zoom"></div>
+
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">☕</span>
+          <div class="brand-text">
+            <h1 class="brand-title">coffee.Gavish.ai</h1>
+            <span class="brand-sub" id="setup-summary">Breville Barista Express · Espresso</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-setup" class="icon-pill primary-pill" title="Choose espresso machine, grinder &amp; roast">
+            <span class="label-full">Machine &amp; Gear</span>
+            <span class="label-short" id="setup-btn-short">Barista Express ▾</span>
+          </button>
+
+          <button id="btn-coach" class="icon-pill subtle" title="Dial-In Taste Fixer">
+            <span class="label-full">Fix Shot</span>
+            <span class="label-short">Fix</span>
+          </button>
+
+          <button id="btn-sound" class="icon-circle" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
+            <span id="sound-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Floating Live Telemetry Pills -->
+      <aside class="telemetry-strip" id="telemetry-strip" aria-label="Live shot telemetry">
+        <div class="tele-pill" id="tele-weight-wrap">
+          <span class="tele-label">Weight</span>
+          <span class="tele-val" id="tele-weight">0.0g</span>
+        </div>
+        <div class="tele-pill">
+          <span class="tele-label">Time</span>
+          <span class="tele-val" id="tele-time">00:00</span>
+        </div>
+        <div class="tele-pill" id="tele-pressure-wrap">
+          <span class="tele-label">Pressure</span>
+          <span class="tele-val" id="tele-pressure">0.0 bar</span>
+        </div>
+        <div class="tele-pill" id="tele-temp-wrap">
+          <span class="tele-label">Temp</span>
+          <span class="tele-val" id="tele-temp">93°C</span>
+        </div>
+      </aside>
+
+      <!-- 3D Interactive Hover Tooltip & Action Toast -->
+      <div id="hover-tooltip" class="hover-tooltip hidden" role="status"></div>
+      <div id="action-toast" class="action-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- 3D Camera Controls (Bottom-Left on Desktop, Lower-Left Thumb Arc on Mobile) -->
+      <div class="viewport-controls" id="viewport-controls">
+        <button id="btn-reset-view" class="camera-pill" title="Reset 3D camera to default view">
+          ↺ Reset View
+        </button>
+        <span class="orbit-hint">Click machine buttons · Drag to orbit · Scroll to zoom</span>
+      </div>
+
+      <!-- Unified Live Machine-Aware Control Dock -->
+      <main class="barista-dock" id="practice-dock">
+        <div class="dock-top-strip">
+          <div class="drink-pills" id="drink-pills" role="tablist" aria-label="Available drinks for this machine"></div>
+          <button id="btn-drinks-more" class="drink-scroll-btn" aria-label="More drinks" title="Scroll more drinks">›</button>
+          <button id="btn-toggle-dock" class="dock-collapse-btn" aria-label="Toggle control panel" aria-expanded="true" aria-controls="dock-body" title="Expand or minimize panel">▾</button>
+        </div>
+
+        <nav class="step-rail" id="step-rail" aria-label="Machine operating steps"></nav>
+
+        <div class="dock-body" id="dock-body"></div>
+
+        <div class="dock-action-footer hidden" id="dock-action-footer"></div>
+      </main>
+
+      <!-- Setup Modal (Machine / Grinder / Roast) -->
+      <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 id="setup-modal-title">Choose Your Machine &amp; Gear</h2>
+              <p class="modal-sub">Screen controls, available drinks, and 3D hardware adapt automatically to each machine.</p>
+            </div>
+            <button id="btn-close-setup" class="icon-circle" aria-label="Close setup">✕</button>
+          </div>
+
+          <div class="modal-tabs" role="tablist">
+            <button class="modal-tab active" data-tab="machine">Espresso Machine</button>
+            <button class="modal-tab" data-tab="grinder" id="tab-grinder">Grinder</button>
+            <button class="modal-tab" data-tab="roast">Roast &amp; Drink</button>
+          </div>
+
+          <div class="modal-content" id="setup-modal-content"></div>
+
+          <div class="modal-footer">
+            <div class="recipe-preview-pill" id="modal-recipe-preview"></div>
+            <button id="btn-apply-setup" class="btn-primary">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dial-In Taste Coach Modal -->
+      <div class="modal-backdrop hidden" id="coach-modal" role="dialog" aria-modal="true" aria-labelledby="coach-modal-title">
+        <div class="modal-sheet compact">
+          <div class="modal-header">
+            <div>
+              <h2 id="coach-modal-title">Dial-In Taste Coach</h2>
+              <p class="modal-sub">Tap how your real espresso or milk turned out for an exact fix on your machine.</p>
+            </div>
+            <button id="btn-close-coach" class="icon-circle" aria-label="Close taste coach">✕</button>
+          </div>
+          <div class="modal-content" id="coach-modal-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+.git/
+.env*
+.venv/
+venv/
+__pycache__/
+*.pyc
+.next/cache/
+node_modules/
+.cache/
+.turbo/
+coverage/
+src/
+*.map
+*.d.ts
+*.tsbuildinfo
+tsconfig.json
+vite.config.ts

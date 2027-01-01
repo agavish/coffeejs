@@ -1,0 +1,638 @@
+export type PumpType = 'vibration' | 'rotary' | 'manual';
+export type BoilerType = 'thermocoil' | 'thermojet' | 'single-boiler' | 'dual-boiler' | 'manual-lever' | 'super-auto' | 'capsule';
+export type AutomationLevel = 'capsule' | 'super-auto' | 'semi-auto' | 'manual';
+export type ControlStyle =
+  | 'breville-express'
+  | 'breville-bambino'
+  | 'gaggia-rockers'
+  | 'profitec-pid'
+  | 'e61-paddle'
+  | 'linea-paddle'
+  | 'flair-lever'
+  | 'dedica-slim'
+  | 'jura-e8'
+  | 'nespresso-essenza';
+
+export interface MachineCapabilities {
+  automation: AutomationLevel;
+  canAdjustGrind: boolean;
+  requiresPuckPrep: boolean; // WDT + Tamp
+  canAdjustTemp: boolean;
+  canAdjustStrength: boolean; // Super-auto aroma strength
+  canManualPreInfuse: boolean;
+  canProfilePressure: boolean; // Flow paddle or manual lever
+  hasAutoSteam: boolean;
+  hasManualSteam: boolean;
+  canSteamMilk: boolean;
+  supportedDrinks: string[]; // drink IDs supported natively by this machine
+}
+
+export interface MachineSpec {
+  id: string;
+  name: string;
+  brand: string;
+  shortName: string;
+  tagline: string;
+  tier: 'Capsule' | 'Super-Auto' | 'Beginner' | 'Enthusiast' | 'Prosumer' | 'Manual';
+  portafilterMm: 0 | 51 | 54 | 58;
+  recommendedDoseG: number;
+  boilerType: BoilerType;
+  pumpType: PumpType;
+  heatUpLabel: string;
+  hasBuiltInGrinder: boolean;
+  hasPressureGauge: boolean;
+  hasPID: boolean;
+  hasFlowControl: boolean;
+  hasManualLever: boolean;
+  hasSteamWand: boolean;
+  hasAutoSteam: boolean;
+  steamPower: number; // 0 to 3
+  controlStyle: ControlStyle;
+  capabilities: MachineCapabilities;
+  visual: {
+    width: number;
+    height: number;
+    depth: number;
+    bodyColor: number;
+    accentColor: number;
+    woodAccent?: boolean;
+    metalness: number;
+    roughness: number;
+    wandSide: 'right' | 'left';
+  };
+  guides: {
+    heatUp: string;
+    grindTip: string;
+    lockIn: string;
+    pullAction: string;
+    pullTip: string;
+    steamPrep: string;
+    steamAction: string;
+    cleanUp: string;
+  };
+}
+
+const ALL_DRINKS = ['espresso', 'ristretto', 'lungo', 'americano', 'cortado', 'flat-white', 'cappuccino', 'latte', 'iced-latte'];
+const NO_STEAM_DRINKS = ['espresso', 'ristretto', 'lungo', 'americano', 'iced-latte'];
+const CAPSULE_DRINKS = ['espresso', 'ristretto', 'lungo'];
+
+export const MACHINES: MachineSpec[] = [
+  {
+    id: 'breville-barista-express',
+    name: 'Breville Barista Express',
+    brand: 'Breville / Sage',
+    shortName: 'Barista Express',
+    tagline: 'All-in-one semi-auto with built-in conical burr grinder, pressure gauge & manual wand',
+    tier: 'Beginner',
+    portafilterMm: 54,
+    recommendedDoseG: 18,
+    boilerType: 'thermocoil',
+    pumpType: 'vibration',
+    heatUpLabel: '~60s Thermocoil',
+    hasBuiltInGrinder: true,
+    hasPressureGauge: true,
+    hasPID: true,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 1.5,
+    controlStyle: 'breville-express',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: false,
+      canAdjustStrength: false,
+      canManualPreInfuse: true,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.38,
+      height: 1.48,
+      depth: 1.08,
+      bodyColor: 0xc9cdd1,
+      accentColor: 0x262628,
+      metalness: 0.78,
+      roughness: 0.28,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Press Power and flush a quick blank shot through your 54mm portafilter to warm the group and cup.',
+      grindTip: 'Turn the left-side Grind Dial to ~5 for medium roast. Dose 18g into the 54mm single-wall basket.',
+      lockIn: 'Lock the 54mm portafilter firmly to center and tare your scale underneath.',
+      pullAction: 'Hold 2-Cup for 6s to pre-infuse, then release to pull at 9 bar. Tap again ~2g before target yield.',
+      pullTip: 'Aim for the upper half of the analog Espresso Range gauge—always trust your scale + 25–30s window first.',
+      steamPrep: 'Turn the right dial to Steam, wait ~10s, purge wet condensation, then enter fridge-cold milk.',
+      steamAction: 'Keep the 1-hole wand tip just below the surface off-center to stretch, then sink 1cm for a quiet vortex to 60°C.',
+      cleanUp: 'Wipe the wand immediately, purge 2s, and knock out the spent puck.',
+    },
+  },
+  {
+    id: 'breville-bambino-plus',
+    name: 'Breville Bambino Plus',
+    brand: 'Breville / Sage',
+    shortName: 'Bambino Plus',
+    tagline: '3-second ThermoJet with manual pre-infusion plus Auto or Manual milk steaming',
+    tier: 'Beginner',
+    portafilterMm: 54,
+    recommendedDoseG: 18,
+    boilerType: 'thermojet',
+    pumpType: 'vibration',
+    heatUpLabel: '3s ThermoJet',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: false,
+    hasPID: true,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: true,
+    steamPower: 1.8,
+    controlStyle: 'breville-bambino',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: false,
+      canAdjustStrength: false,
+      canManualPreInfuse: true,
+      canProfilePressure: false,
+      hasAutoSteam: true,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 0.92,
+      height: 1.32,
+      depth: 1.02,
+      bodyColor: 0xd0d4d8,
+      accentColor: 0x202224,
+      metalness: 0.82,
+      roughness: 0.24,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Ready in 3 seconds! Run one blank 1-Cup shot to preheat the 54mm portafilter.',
+      grindTip: 'Pair with your external grinder and single-wall 54mm basket for real specialty crema.',
+      lockIn: 'Lock the 54mm portafilter to center and tare your scale under the cup.',
+      pullAction: 'Hold 2-Cup for 6–8s to pre-infuse, release to extract, and tap stop ~2g before target yield.',
+      pullTip: 'The 3-way solenoid stops drips cleanly the moment you press stop.',
+      steamPrep: 'Choose Auto-Steam (set Temp & Foam level right on the pitcher sensor) OR lift the wand for manual microfoam!',
+      steamAction: 'Auto-Steam stops automatically at ~60°C; in Manual mode, stretch 3–5s then sink 1cm for a glossy vortex.',
+      cleanUp: 'Wipe the wand and lower it over the drip tray—it runs an automatic self-purge.',
+    },
+  },
+  {
+    id: 'jura-e8',
+    name: 'Jura E8 Super-Automatic',
+    brand: 'Jura Swiss',
+    shortName: 'Jura E8 Auto',
+    tagline: 'Fully automatic bean-to-cup: pick drink & aroma strength—grinds, tamps & froths itself',
+    tier: 'Super-Auto',
+    portafilterMm: 0,
+    recommendedDoseG: 14,
+    boilerType: 'super-auto',
+    pumpType: 'vibration',
+    heatUpLabel: '45s Automatic',
+    hasBuiltInGrinder: true,
+    hasPressureGauge: false,
+    hasPID: true,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: false,
+    hasAutoSteam: true,
+    steamPower: 2.0,
+    controlStyle: 'jura-e8',
+    capabilities: {
+      automation: 'super-auto',
+      canAdjustGrind: false,
+      requiresPuckPrep: false,
+      canAdjustTemp: true,
+      canAdjustStrength: true,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: true,
+      hasManualSteam: false,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.12,
+      height: 1.54,
+      depth: 1.24,
+      bodyColor: 0x222327,
+      accentColor: 0xd8dce0,
+      metalness: 0.45,
+      roughness: 0.22,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Power on—the Jura E8 automatically runs a quick hot rinse cycle before displaying your drinks.',
+      grindTip: 'Internal P.A.G.2 grinder is automatic! Just choose your Bean Aroma Strength (1–8 beans) before pressing brew.',
+      lockIn: 'No portafilter needed! Slide the height-adjustable dual spout down close to your cup rim to preserve crema.',
+      pullAction: 'Tap your chosen drink on the color display. The machine grinds, tamps internally, pulses P.E.P. extraction, and stops automatically.',
+      pullTip: 'For milk drinks, connect the milk tube into cold milk—the integrated fine-foam frother dispenses automatically.',
+      steamPrep: 'Automatic fine-foam milk system! No steam wand technique required—just connect cold whole or barista oat milk.',
+      steamAction: 'Press your milk drink button: the Jura automatically steams and layers microfoam directly into your cup.',
+      cleanUp: 'Run the one-touch milk system rinse at the end of the day to keep the frother spotless.',
+    },
+  },
+  {
+    id: 'nespresso-essenza',
+    name: 'Nespresso Essenza Mini',
+    brand: 'Nespresso',
+    shortName: 'Nespresso Mini',
+    tagline: 'Ultra-compact capsule machine: Espresso, Ristretto or Lungo only (no grinder or steam wand)',
+    tier: 'Capsule',
+    portafilterMm: 0,
+    recommendedDoseG: 6,
+    boilerType: 'capsule',
+    pumpType: 'vibration',
+    heatUpLabel: '25s Thermoblock',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: false,
+    hasPID: false,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: false,
+    hasAutoSteam: false,
+    steamPower: 0,
+    controlStyle: 'nespresso-essenza',
+    capabilities: {
+      automation: 'capsule',
+      canAdjustGrind: false,
+      requiresPuckPrep: false,
+      canAdjustTemp: false,
+      canAdjustStrength: false,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: false,
+      canSteamMilk: false,
+      supportedDrinks: CAPSULE_DRINKS,
+    },
+    visual: {
+      width: 0.56,
+      height: 1.04,
+      depth: 1.18,
+      bodyColor: 0x262628,
+      accentColor: 0xd0d4d8,
+      metalness: 0.35,
+      roughness: 0.34,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Press either top button—lights stop blinking in 25 seconds. Flush 1 empty shot to warm your cup.',
+      grindTip: 'Capsules are pre-ground and sealed—no grinder or puck prep needed!',
+      lockIn: 'Lift the chrome top lever, drop in a fresh aluminum capsule, and close the lever firmly.',
+      pullAction: 'Press Espresso (40ml) or Lungo (110ml). Tip: for a punchier Ristretto, tap Espresso again at ~25ml to stop early!',
+      pullTip: 'This machine brews pure coffee only (Espresso / Ristretto / Lungo)—pair with an Aeroccino frother if you want milk drinks.',
+      steamPrep: 'No steam wand on this machine—it brews capsule espresso only.',
+      steamAction: 'Use an external milk frother if making a milk drink.',
+      cleanUp: 'Lift the lever to eject the spent capsule into the internal bin and run a 2s water flush.',
+    },
+  },
+  {
+    id: 'gaggia-classic-pro',
+    name: 'Gaggia Classic Pro E24',
+    brand: 'Gaggia Milano',
+    shortName: 'Gaggia Classic',
+    tagline: 'Iconic Italian 58mm single-boiler with 3 tactile rocker switches & full manual control',
+    tier: 'Enthusiast',
+    portafilterMm: 58,
+    recommendedDoseG: 18,
+    boilerType: 'single-boiler',
+    pumpType: 'vibration',
+    heatUpLabel: '12–15m Brass Boiler',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: false,
+    hasPID: false,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 2.0,
+    controlStyle: 'gaggia-rockers',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: false,
+      canAdjustStrength: false,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.06,
+      height: 1.44,
+      depth: 1.04,
+      bodyColor: 0xc2c6ca,
+      accentColor: 0x1a1a1c,
+      metalness: 0.72,
+      roughness: 0.32,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Flip Power ON and heat 12–15m with the 58mm portafilter locked in until the Brew ready light glows.',
+      grindTip: '58mm commercial basket creates a shallower puck than 54mm—grind slightly finer and do thorough WDT.',
+      lockIn: 'Lock the heavy 58mm brass portafilter to center and place a slim scale under your cup.',
+      pullAction: 'Flip the middle Brew rocker switch ON. Watch your scale and flip Brew OFF ~2g before target yield.',
+      pullTip: 'Temp-surfing trick: wait 10s after the brew light clicks back on (or flick Steam 3s for light roasts) before pulling.',
+      steamPrep: 'Flip the right Steam rocker ON. Start steaming ~20–25s later (just BEFORE the steam light turns on) for peak boiler power!',
+      steamAction: 'Open the top-right steam wheel counterclockwise 1 full turn. Angle the 2-hole tip off-center for a brisk vortex.',
+      cleanUp: 'Close the wheel, flip Steam OFF, wipe & purge wand, and briefly run brew water to refill the single boiler.',
+    },
+  },
+  {
+    id: 'profitec-go',
+    name: 'Profitec GO',
+    brand: 'Profitec',
+    shortName: 'Profitec GO',
+    tagline: 'Precision German 58mm PID single boiler with adjustable brew temp & built-in shot timer',
+    tier: 'Enthusiast',
+    portafilterMm: 58,
+    recommendedDoseG: 18,
+    boilerType: 'single-boiler',
+    pumpType: 'vibration',
+    heatUpLabel: '5–7m Fast Heat-Up',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: true,
+    hasPID: true,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 2.3,
+    controlStyle: 'profitec-pid',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: true,
+      canAdjustStrength: false,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.04,
+      height: 1.46,
+      depth: 1.12,
+      bodyColor: 0xd8a33a,
+      accentColor: 0x1b1c1f,
+      metalness: 0.25,
+      roughness: 0.42,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Fast Heat-Up reaches target temp in ~6 minutes. Dial your PID directly (93°C medium, 95°C light, 90°C dark).',
+      grindTip: 'With stable PID temperature and 58mm basket, grind fineness is your #1 lever for hitting 25–30s.',
+      lockIn: 'Lock the 58mm portafilter cleanly and tare your scale under the group.',
+      pullAction: 'Press the top Brew button—the PID display automatically switches to a live shot timer! Press again at target yield.',
+      pullTip: 'Watch the analog gauge hold steady near 9 bar; if it climbs past 10.5 bar, nudge your grind coarser.',
+      steamPrep: 'Press Steam, wait ~40s to reach 130°C, then do TWO 3s purges to clear moisture from the single boiler.',
+      steamAction: 'Turn the rotary steam valve open smoothly—dry steam heats milk fast, so stretch early while cold.',
+      cleanUp: 'Exit steam mode, wipe & purge wand, and flush briefly before pulling your next espresso.',
+    },
+  },
+  {
+    id: 'lelit-bianca-v3',
+    name: 'Lelit Bianca V3',
+    brand: 'Lelit',
+    shortName: 'Lelit Bianca V3',
+    tagline: 'Mirror-chrome E61 dual boiler with PID, rotary pump & live walnut flow-control paddle',
+    tier: 'Prosumer',
+    portafilterMm: 58,
+    recommendedDoseG: 18,
+    boilerType: 'dual-boiler',
+    pumpType: 'rotary',
+    heatUpLabel: '18–20m E61 Dual Boiler',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: true,
+    hasPID: true,
+    hasFlowControl: true,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 2.9,
+    controlStyle: 'e61-paddle',
+    capabilities: {
+      automation: 'manual',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: true,
+      canAdjustStrength: false,
+      canManualPreInfuse: true,
+      canProfilePressure: true,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.32,
+      height: 1.56,
+      depth: 1.24,
+      bodyColor: 0xe6e8eb,
+      accentColor: 0x262220,
+      woodAccent: true,
+      metalness: 0.92,
+      roughness: 0.14,
+      wandSide: 'left',
+    },
+    guides: {
+      heatUp: 'Warm the E61 brass group for ~20m. Dual boilers let you brew and steam simultaneously with zero wait.',
+      grindTip: 'Flow profiling lets you grind finer and bloom gently at 2–3 bar for higher sweetness and zero channeling.',
+      lockIn: 'Lock the walnut 58mm bottomless portafilter into the E61 group and set your scale underneath.',
+      pullAction: 'Lift the E61 lever and glide the Walnut Flow Paddle: start low (2–3 bar pre-infusion), open to 9 bar, then taper to 6 bar!',
+      pullTip: 'Tapering pressure down to 6 bar during the last 10 seconds eliminates late astringency and tastes velvety smooth.',
+      steamPrep: 'Dedicated steam boiler is always ready! Twist the left walnut knob to purge a quick burst of dry steam.',
+      steamAction: 'High steam pressure reaches 60°C in ~15s—finish stretching in the first 3–5s, then sink deep into a vortex.',
+      cleanUp: 'Close the walnut valve, wipe the cool-touch wand cleanly, and give a crisp 1s purge.',
+    },
+  },
+  {
+    id: 'la-marzocco-linea-micra',
+    name: 'La Marzocco Linea Micra',
+    brand: 'La Marzocco',
+    shortName: 'Linea Micra',
+    tagline: 'Café-grade Florentine dual boiler with magnetic brew paddle, PID & commercial steam',
+    tier: 'Prosumer',
+    portafilterMm: 58,
+    recommendedDoseG: 18,
+    boilerType: 'dual-boiler',
+    pumpType: 'rotary',
+    heatUpLabel: '5m Saturated Group',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: true,
+    hasPID: true,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 3.0,
+    controlStyle: 'linea-paddle',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: true,
+      canAdjustStrength: false,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 1.34,
+      height: 1.36,
+      depth: 1.22,
+      bodyColor: 0xf0ede6,
+      accentColor: 0x201d1b,
+      metalness: 0.35,
+      roughness: 0.25,
+      wandSide: 'left',
+    },
+    guides: {
+      heatUp: 'Integrated saturated group heats in 5 minutes with rock-solid café thermal stability and a whisper-quiet rotary pump.',
+      grindTip: 'Instant 9-bar pressure ramp rewards clean WDT and a dead-level tamp.',
+      lockIn: 'Lock the 58mm portafilter smoothly into the group and center your low-profile scale.',
+      pullAction: 'Slide the magnetic Brew Paddle left to start; slide right ~2g before target yield.',
+      pullTip: 'Listen to the calm rotary hum and watch your bottomless espresso cone coalesce within 6–7 seconds.',
+      steamPrep: 'Commercial-grade steam boiler is always at full 1.8–2.0 bar—give a crisp purge before entering milk.',
+      steamAction: 'Fastest steam power (~12–15s to 60°C)! Keep surface air kisses brief so foam stays silky like wet paint.',
+      cleanUp: 'Wipe the Pro Touch cool-touch wand immediately and give a quick 1s purge.',
+    },
+  },
+  {
+    id: 'flair-58',
+    name: 'Flair 58',
+    brand: 'Flair Espresso',
+    shortName: 'Flair 58',
+    tagline: 'Pure manual 58mm lever press: full tactile pressure profiling, zero pump, no steam wand',
+    tier: 'Manual',
+    portafilterMm: 58,
+    recommendedDoseG: 18,
+    boilerType: 'manual-lever',
+    pumpType: 'manual',
+    heatUpLabel: '5m Heated Brew Head',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: true,
+    hasPID: true,
+    hasFlowControl: true,
+    hasManualLever: true,
+    hasSteamWand: false,
+    hasAutoSteam: false,
+    steamPower: 0,
+    controlStyle: 'flair-lever',
+    capabilities: {
+      automation: 'manual',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: true,
+      canAdjustStrength: false,
+      canManualPreInfuse: true,
+      canProfilePressure: true,
+      hasAutoSteam: false,
+      hasManualSteam: false,
+      canSteamMilk: false,
+      supportedDrinks: NO_STEAM_DRINKS,
+    },
+    visual: {
+      width: 0.96,
+      height: 1.62,
+      depth: 1.05,
+      bodyColor: 0x222326,
+      accentColor: 0xb8763e,
+      woodAccent: true,
+      metalness: 0.55,
+      roughness: 0.36,
+      wandSide: 'right',
+    },
+    guides: {
+      heatUp: 'Set the electric brew head controller (Med = 93°C, High = 96°C) and boil kettle water.',
+      grindTip: 'Place a stainless puck screen on top of your tamped 58mm bed before filling kettle water.',
+      lockIn: 'Lock in the 58mm portafilter, lift the lever, and fill the heated cylinder with hot water.',
+      pullAction: 'Drag the Lever Pressure control down: hold 2–3 bar for 6s pre-infusion, press smoothly to 9 bar, then taper to 6 bar!',
+      pullTip: 'Dead silent extraction—you feel resistance directly in the lever. Declining lever pressure delivers syrupy sweetness.',
+      steamPrep: 'The Flair 58 has no steam wand—it focuses purely on manual espresso, Americano, and Iced drinks.',
+      steamAction: 'Pair with a separate NanoFoamer or stovetop steamer if you want hot milk drinks.',
+      cleanUp: 'Push remaining water into a catch cup, unlock portafilter, and rinse the puck screen.',
+    },
+  },
+  {
+    id: 'delonghi-dedica',
+    name: "De'Longhi Dedica",
+    brand: "De'Longhi",
+    shortName: 'Dedica EC685',
+    tagline: 'Ultra-slim 15cm chrome entry machine with 51mm portafilter & manual steam wand',
+    tier: 'Beginner',
+    portafilterMm: 51,
+    recommendedDoseG: 15,
+    boilerType: 'thermocoil',
+    pumpType: 'vibration',
+    heatUpLabel: '40s Thermoblock',
+    hasBuiltInGrinder: false,
+    hasPressureGauge: false,
+    hasPID: false,
+    hasFlowControl: false,
+    hasManualLever: false,
+    hasSteamWand: true,
+    hasAutoSteam: false,
+    steamPower: 1.2,
+    controlStyle: 'dedica-slim',
+    capabilities: {
+      automation: 'semi-auto',
+      canAdjustGrind: true,
+      requiresPuckPrep: true,
+      canAdjustTemp: false,
+      canAdjustStrength: false,
+      canManualPreInfuse: false,
+      canProfilePressure: false,
+      hasAutoSteam: false,
+      hasManualSteam: true,
+      canSteamMilk: true,
+      supportedDrinks: ALL_DRINKS,
+    },
+    visual: {
+      width: 0.72,
+      height: 1.38,
+      depth: 1.04,
+      bodyColor: 0xd9dde0,
+      accentColor: 0x1c1c1e,
+      metalness: 0.86,
+      roughness: 0.2,
+      wandSide: 'left',
+    },
+    guides: {
+      heatUp: 'Ready in 40s! Always pull a blank hot shot through the 51mm portafilter first to preheat the metal.',
+      grindTip: 'The narrow 51mm basket holds 15–16g cleanly—upgrade to an unpressurized bottomless basket for true crema!',
+      lockIn: 'Lock the 51mm portafilter to center and set your scale + cup on the slim drip tray.',
+      pullAction: 'Hold the Double button on top and release ~2g before target yield for manual volume control.',
+      pullTip: 'With a stock pressurized basket, use slightly coarser grind; with an unpressurized basket, dial fine for 25–30s.',
+      steamPrep: 'Press the top Steam button and wait until steady. Pro hack: remove the outer panarello sleeve for true microfoam!',
+      steamAction: 'Turn the side steam knob open and keep the narrow wand just under the surface (~35s to reach 60°C).',
+      cleanUp: 'Close the side dial, wipe the wand clean, and bleed hot water briefly before brewing again.',
+    },
+  },
+];
+
+export const DEFAULT_MACHINE_ID = 'breville-barista-express';
+
+export function getMachineById(id: string): MachineSpec {
+  return MACHINES.find((m) => m.id === id) ?? MACHINES[0];
+}
