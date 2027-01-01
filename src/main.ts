@@ -943,8 +943,14 @@ class CoffeeCoachApp {
     });
 
     const holdBtn = document.getElementById('btn-grind-hold')!;
+    holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
     holdBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      try {
+        holdBtn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture unavailable
+      }
       this.autoStopGrindAtTarget = false;
       this.startGrinding();
     });
@@ -952,7 +958,6 @@ class CoffeeCoachApp {
       if (!this.autoStopGrindAtTarget) this.stopGrinding();
     };
     window.addEventListener('pointerup', stopGrindHandler, { passive: true, signal: this.stepAbort.signal });
-    holdBtn.addEventListener('pointerleave', stopGrindHandler);
     holdBtn.addEventListener('pointercancel', stopGrindHandler);
 
     document.getElementById('btn-grind-auto')!.addEventListener('click', () => {
@@ -1048,7 +1053,12 @@ class CoffeeCoachApp {
     };
 
     pad.addEventListener('pointerdown', (e) => {
-      pad.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      try {
+        pad.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture unavailable
+      }
       this.wdtActive = true;
       lastPt = null;
       handleWdtMove(e.clientX, e.clientY);
@@ -1066,8 +1076,14 @@ class CoffeeCoachApp {
     pad.addEventListener('pointercancel', endWdt);
 
     const tampBtn = document.getElementById('btn-tamp-hold')!;
+    tampBtn.addEventListener('contextmenu', (e) => e.preventDefault());
     tampBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      try {
+        tampBtn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture unavailable
+      }
       if (this.doseG < 4) this.doseG = this.recipe.doseG;
       this.isTamping = true;
       if (this.tampDone) {
@@ -1305,10 +1321,19 @@ class CoffeeCoachApp {
     const pullBtn = document.getElementById('btn-pull-toggle')!;
     if (canHoldPI) {
       // Real Breville hold-to-pre-infuse: press & hold holds gentle 3-bar pre-infusion; release ramps to 9 bar!
-      // Quick tap (<400ms) starts normal auto-6s pre-infusion; tapping while pulling stops the shot.
+      // Quick tap starts normal auto-6s pre-infusion; tapping again while pulling stops the shot.
+      pullBtn.classList.add('hold-able');
+      pullBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      let ignoreNextClick = false;
       pullBtn.addEventListener('pointerdown', (e) => {
         if (this.isPulling) return;
         e.preventDefault();
+        try {
+          pullBtn.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if pointer capture unavailable
+        }
+        ignoreNextClick = true;
         this.manualPreInfuseHeld = true;
         this.manualPreInfuseStartedAt = performance.now();
         this.togglePullShot();
@@ -1322,9 +1347,13 @@ class CoffeeCoachApp {
         }
       };
       window.addEventListener('pointerup', releaseHoldPI, { passive: true, signal: this.stepAbort.signal });
+      pullBtn.addEventListener('pointercancel', releaseHoldPI);
       pullBtn.addEventListener('click', () => {
-        // Only stop on click if we weren't just started by pointerdown
-        if (this.isPulling && performance.now() - this.manualPreInfuseStartedAt > 350) {
+        if (ignoreNextClick) {
+          ignoreNextClick = false;
+          return;
+        }
+        if (this.isPulling) {
           this.togglePullShot();
         }
       });
@@ -1425,7 +1454,7 @@ class CoffeeCoachApp {
         : canHoldPI
         ? 'Tap / Hold to Pre-Infuse'
         : 'Start Espresso Shot';
-      btn.className = `btn-primary ${this.isPulling ? 'danger' : 'accent'}`;
+      btn.className = `btn-primary ${this.isPulling ? 'danger' : 'accent'}${canHoldPI ? ' hold-able' : ''}`;
     }
     document.getElementById('btn-next-after-pull')?.classList.toggle('hidden', !this.shotFinished);
   }
@@ -1880,9 +1909,10 @@ class CoffeeCoachApp {
           this.recalcRecipe(true);
           this.scene.setMachine(this.machine);
           this.scene.setGrinder(this.grinder);
-          this.scene.setDrink(this.drink, this.roast);
+          this.resetSessionState();
           this.updateHeaderSummary();
           this.renderDrinkBar();
+          this.goToStep(this.getStepsForSetup()[0].id, false);
           this.renderSetupModalContent();
         });
       });
@@ -1908,7 +1938,9 @@ class CoffeeCoachApp {
           this.grinder = getGrinderById(btn.dataset.grinder!);
           this.recalcRecipe(true);
           this.scene.setGrinder(this.grinder);
+          this.resetSessionState();
           this.updateHeaderSummary();
+          this.goToStep(this.getStepsForSetup()[0].id, false);
           this.renderSetupModalContent();
         });
       });
@@ -1950,6 +1982,8 @@ class CoffeeCoachApp {
           this.roast = btn.dataset.roast as RoastLevel;
           this.recalcRecipe(true);
           this.scene.setDrink(this.drink, this.roast);
+          this.renderCurrentStep();
+          this.updateTelemetryStrip();
           this.renderSetupModalContent();
         });
       });
@@ -1959,9 +1993,10 @@ class CoffeeCoachApp {
           this.sound.playClick(740);
           this.drink = getDrinkById(btn.dataset.drink!);
           this.recalcRecipe(false);
-          this.scene.setDrink(this.drink, this.roast);
+          this.resetSessionState();
           this.updateHeaderSummary();
           this.renderDrinkBar();
+          this.goToStep(this.getStepsForSetup()[0].id, false);
           this.renderSetupModalContent();
         });
       });

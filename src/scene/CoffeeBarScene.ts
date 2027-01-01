@@ -892,9 +892,9 @@ export class CoffeeBarScene {
     const centerY = this.machineSpec.visual.height * 0.5;
 
     if (isNarrowMobile) {
-      const dist = Math.max(4.6, (hasStandaloneGrinder ? 3.65 : 3.1) / Math.max(0.48, aspect));
-      this.desiredTarget.set(centerX, centerY - 0.34, 0.1);
-      this.desiredCamPos.set(centerX + 0.32, centerY + 0.44, dist);
+      const dist = Math.max(4.75, (hasStandaloneGrinder ? 3.75 : 3.2) / Math.max(0.48, aspect));
+      this.desiredTarget.set(centerX, centerY - 0.44, 0.1);
+      this.desiredCamPos.set(centerX + 0.3, centerY + 0.38, dist);
     } else {
       const sideShift = w < 1050 ? 0.62 : 0.52;
       const dist = hasStandaloneGrinder ? 5.05 : 4.42;
@@ -1007,6 +1007,7 @@ export class CoffeeBarScene {
 
   private bindEvents(): void {
     const dom = this.renderer.domElement;
+    let lastWidth = this.container.clientWidth;
 
     const onResize = () => {
       const w = Math.max(1, this.container.clientWidth);
@@ -1014,7 +1015,13 @@ export class CoffeeBarScene {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      this.snapToDefaultView();
+      // Only re-snap default view when width/orientation changes (ignore mobile URL-bar height shifts)
+      if (Math.abs(w - lastWidth) > 20) {
+        lastWidth = w;
+        this.snapToDefaultView();
+      } else {
+        this.wake(0.2);
+      }
     };
     window.addEventListener('resize', onResize);
 
@@ -1042,7 +1049,8 @@ export class CoffeeBarScene {
 
     dom.addEventListener('pointerup', (e) => {
       const moved = Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y);
-      if (moved < 6 && this.onAction) {
+      const tapTolerance = e.pointerType === 'touch' ? 18 : 6;
+      if (moved < tapTolerance && this.onAction) {
         const hit = this.hitInteractive(e.clientX, e.clientY);
         if (hit) {
           this.onAction(hit.action);

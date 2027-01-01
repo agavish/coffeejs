@@ -36,7 +36,9 @@ body,
 #app {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-cream);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -47,6 +49,9 @@ body,
 #canvas-wrap {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   z-index: 1;
   touch-action: none;
   cursor: grab;
@@ -479,6 +484,8 @@ summary:focus-visible {
   min-height: 0;
   padding: 12px 14px 12px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -638,8 +645,9 @@ summary:focus-visible {
 input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
-  height: 6px;
+  min-height: 28px;
   cursor: pointer;
+  touch-action: pan-x;
 }
 
 .sweet-hint {
@@ -688,6 +696,7 @@ input[type='range'] {
   transition: transform 0.12s ease, background 0.14s ease;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
 }
 
@@ -714,6 +723,11 @@ input[type='range'] {
 .btn-primary.danger {
   background: var(--alert);
   color: #fffaf4;
+}
+
+.btn-hold,
+.btn-primary.hold-able {
+  touch-action: none;
 }
 
 .btn-hold {
@@ -951,7 +965,8 @@ input[type='range'] {
 .modal-sheet {
   width: 780px;
   max-width: 100%;
-  max-height: min(86vh, 720px);
+  max-height: min(88vh, 720px);
+  max-height: min(88dvh, 720px);
   background: var(--surface-solid);
   border: 1px solid var(--border-warm);
   border-radius: 22px;
@@ -966,6 +981,7 @@ input[type='range'] {
 }
 
 .modal-header {
+  flex-shrink: 0;
   padding: 16px 20px 12px;
   display: flex;
   align-items: flex-start;
@@ -988,14 +1004,28 @@ input[type='range'] {
 }
 
 .modal-tabs {
+  flex-shrink: 0;
   display: flex;
+  align-items: center;
   gap: 8px;
   padding: 9px 20px;
   border-bottom: 1px solid var(--border-warm);
   background: var(--surface-muted);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.modal-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .modal-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
@@ -1015,7 +1045,10 @@ input[type='range'] {
 .modal-content {
   padding: 15px 20px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   flex: 1;
+  min-height: 0;
 }
 
 .option-grid {
@@ -1075,6 +1108,7 @@ input[type='range'] {
 }
 
 .modal-footer {
+  flex-shrink: 0;
   padding: 12px 20px;
   border-top: 1px solid var(--border-warm);
   display: flex;
@@ -1332,13 +1366,14 @@ input[type='range'] {
   /* Place Reset View in the lower-left thumb arc right above the dock! */
   .viewport-controls {
     top: auto;
-    bottom: calc(48vh + 18px);
+    bottom: calc(min(56vh, 460px) + 14px);
+    bottom: calc(min(56dvh, calc(100dvh - 156px)) + 14px);
     left: 10px;
     transition: bottom 0.18s ease;
   }
 
   body.dock-collapsed .viewport-controls {
-    bottom: 72px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
   }
 
   .orbit-hint {
@@ -1346,9 +1381,9 @@ input[type='range'] {
   }
 
   .camera-pill {
-    min-height: 38px;
-    font-size: 12px;
-    padding: 8px 13px;
+    min-height: 36px;
+    font-size: 11.5px;
+    padding: 7px 12px;
   }
 
   .barista-dock {
@@ -1358,12 +1393,13 @@ input[type='range'] {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
-    max-height: 48vh;
+    max-height: min(56vh, 460px);
+    max-height: min(56dvh, calc(100dvh - 156px));
     border-radius: 20px;
   }
 
   .barista-dock.collapsed {
-    max-height: 54px;
+    max-height: 52px;
   }
 
   .barista-dock.collapsed .step-rail,
@@ -1373,62 +1409,69 @@ input[type='range'] {
   }
 
   .dock-top-strip {
-    padding: 8px 9px;
+    padding: 6px 8px;
   }
 
   .drink-chip {
-    min-height: 34px;
-    padding: 6px 11px;
-    font-size: 12px;
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 11.5px;
   }
 
   .drink-scroll-btn {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .dock-collapse-btn {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .step-rail {
-    padding: 6px 9px;
-    gap: 5px;
+    padding: 5px 8px;
+    gap: 4px;
   }
 
   .step-chip {
-    min-height: 36px;
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  .dock-body {
-    padding: 10px 12px 10px;
-    gap: 8px;
-  }
-
-  .dock-action-footer {
-    padding: 9px 12px 10px;
-    gap: 6px;
-  }
-
-  .dock-action-footer .btn-primary,
-  .dock-action-footer .btn-secondary {
-    min-height: 42px;
-    padding: 10px 12px;
-  }
-
-  .focus-btn {
     min-height: 34px;
-    padding: 6px 11px;
+    padding: 5px 9px;
     font-size: 11.5px;
   }
 
+  .dock-body {
+    padding: 8px 11px;
+    gap: 7px;
+  }
+
+  .dock-action-footer {
+    padding: 7px 10px 8px;
+    gap: 5px;
+  }
+
+  .dock-action-footer .btn-primary,
+  .dock-action-footer .btn-secondary,
+  .dock-action-footer .btn-hold {
+    min-height: 40px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+  }
+
+  .control-box {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+
+  .focus-btn {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
   .step-heading {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .recipe-strip {
@@ -1440,23 +1483,44 @@ input[type='range'] {
   }
 
   .wdt-pad {
-    height: 78px;
+    height: 76px;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-sheet {
+    border-radius: 18px;
+    max-height: 88vh;
+    max-height: 88dvh;
+  }
+
+  .modal-header {
+    padding: 12px 14px 10px;
+  }
+
+  .modal-header h2 {
+    font-size: 18px;
   }
 
   .modal-tabs {
     padding: 8px 12px;
     gap: 6px;
-    overflow-x: auto;
   }
 
   .modal-tab {
-    white-space: nowrap;
-    flex-shrink: 0;
     font-size: 12px;
-    padding: 8px 12px;
+    padding: 7px 12px;
+    min-height: 34px;
+  }
+
+  .modal-content {
+    padding: 12px 14px;
   }
 
   .modal-footer {
+    padding: 10px 14px;
     flex-direction: column;
     align-items: stretch;
   }
