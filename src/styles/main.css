@@ -69,6 +69,17 @@ body,
   display: none;
 }
 
+.mobile-sheet-bar,
+.mobile-compact-only {
+  display: none;
+}
+
+.control-value-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* Hover Tooltip & Live Machine Action Toast */
 .hover-tooltip {
   position: fixed;
@@ -795,9 +806,13 @@ input[type='range'] {
   touch-action: none;
   overflow: hidden;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .wdt-ring {
+  position: relative;
+  z-index: 2;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -811,15 +826,18 @@ input[type='range'] {
   font-weight: 600;
   pointer-events: none;
   padding: 5px;
+  text-shadow: 0 1px 4px rgba(20, 10, 4, 0.7);
 }
 
 .wdt-dot {
   position: absolute;
+  z-index: 1;
   width: 15px;
   height: 15px;
   border-radius: 50%;
   background: #f5b971;
   box-shadow: 0 0 12px rgba(245, 185, 113, 0.8);
+  opacity: 0.72;
   pointer-events: none;
   transform: translate(-50%, -50%);
   left: 50%;
@@ -932,6 +950,16 @@ input[type='range'] {
 .score-circle span {
   font-size: 9px;
   opacity: 0.75;
+}
+
+.score-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.score-hero-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
 }
 
 .flavor-tag {
@@ -1297,19 +1325,22 @@ input[type='range'] {
     display: inline;
   }
 
+  /* 1. Whisper-Thin Top HUD (~68–72px total!) */
   .top-bar {
-    top: max(8px, env(safe-area-inset-top));
-    left: 10px;
-    right: 10px;
+    top: max(6px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
     gap: 6px;
   }
 
   .top-actions {
     gap: 6px;
+    min-width: 0;
   }
 
   .brand {
-    padding: 4px 9px 4px 5px;
+    padding: 3px 9px 3px 4px;
+    min-height: 36px;
   }
 
   .brand-mark {
@@ -1319,7 +1350,7 @@ input[type='range'] {
   }
 
   .brand-title {
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .brand-sub {
@@ -1328,52 +1359,85 @@ input[type='range'] {
 
   .icon-pill {
     min-height: 36px;
-    padding: 7px 11px;
-    font-size: 11.5px;
-    max-width: 138px;
+    padding: 6px 11px;
+    font-size: 12px;
+    max-width: 170px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .icon-circle {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     font-size: 14px;
   }
 
+  /* Single-line translucent floating telemetry pill (~24px tall) */
   .telemetry-strip {
-    top: max(54px, calc(env(safe-area-inset-top) + 46px));
-    left: 10px;
-    right: 10px;
+    top: max(46px, calc(env(safe-area-inset-top) + 42px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: calc(100vw - 16px);
     flex-direction: row;
-    gap: 5px;
+    align-items: center;
+    gap: 0;
+    padding: 3px 8px;
+    background: rgba(252, 248, 242, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border-warm);
+    border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(34, 22, 12, 0.07);
   }
 
   .tele-pill {
-    flex: 1;
+    flex: 0 0 auto;
     min-width: 0;
-    padding: 5px 7px;
+    padding: 1px 7px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    flex-direction: row;
+    align-items: baseline;
+  }
+
+  .tele-pill:not(.hidden) ~ .tele-pill:not(.hidden) {
+    border-left: 1px solid rgba(65, 45, 30, 0.16);
   }
 
   .tele-label {
-    font-size: 8.5px;
+    display: none;
   }
 
   .tele-val {
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
   }
 
-  /* Place Reset View in the lower-left thumb arc right above the dock! */
+  .action-toast {
+    top: max(76px, calc(env(safe-area-inset-top) + 72px));
+    font-size: 11.5px;
+    padding: 6px 12px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 2. Lower-left Reset Camera pill dynamically tracks live dock height */
   .viewport-controls {
     top: auto;
-    bottom: calc(min(56vh, 460px) + 14px);
-    bottom: calc(min(56dvh, calc(100dvh - 156px)) + 14px);
-    left: 10px;
-    transition: bottom 0.18s ease;
+    bottom: calc(var(--mobile-dock-h, 206px) + max(8px, env(safe-area-inset-bottom)) + 8px);
+    left: 8px;
+    transition: bottom 0.16s ease, opacity 0.15s ease;
   }
 
-  body.dock-collapsed .viewport-controls {
-    bottom: calc(64px + env(safe-area-inset-bottom));
+  body.mobile-dock-expanded .viewport-controls {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .orbit-hint {
@@ -1383,9 +1447,13 @@ input[type='range'] {
   .camera-pill {
     min-height: 36px;
     font-size: 11.5px;
-    padding: 7px 12px;
+    padding: 6px 11px;
+    background: rgba(252, 248, 242, 0.88);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
+  /* 3. Ultra-Compact Default Action Dock (~184–215px) <-> Expandable Sheet (~62dvh) */
   .barista-dock {
     top: auto;
     left: 8px;
@@ -1393,70 +1461,316 @@ input[type='range'] {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
-    max-height: min(56vh, 460px);
-    max-height: min(56dvh, calc(100dvh - 156px));
-    border-radius: 20px;
+    max-height: min(62vh, calc(100vh - 118px));
+    max-height: min(62dvh, calc(100dvh - 118px));
+    border-radius: 18px;
+    background: rgba(252, 248, 242, 0.96);
+    box-shadow: 0 10px 28px rgba(30, 18, 10, 0.16);
   }
 
-  .barista-dock.collapsed {
-    max-height: 52px;
+  .mobile-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 1px 7px;
+    border-bottom: 1px solid var(--border-warm);
+    background: rgba(244, 236, 224, 0.82);
+    flex-shrink: 0;
   }
 
-  .barista-dock.collapsed .step-rail,
-  .barista-dock.collapsed .dock-body,
-  .barista-dock.collapsed .dock-action-footer {
+  .mobile-drink-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-warm);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    max-width: 64%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-drink-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .mobile-drink-meta {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .mobile-drink-caret {
+    font-size: 10px;
+    color: var(--ink-muted);
+    transition: transform 0.16s ease;
+  }
+
+  .barista-dock.mobile-expanded .mobile-drink-caret {
+    transform: rotate(180deg);
+  }
+
+  .mobile-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-warm);
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .mobile-grabber {
+    width: 18px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(65, 45, 30, 0.28);
+  }
+
+  .barista-dock:not(.mobile-expanded) .dock-top-strip {
     display: none;
   }
 
+  .barista-dock:not(.mobile-expanded) .mobile-detail-only {
+    display: none !important;
+  }
+
+  .barista-dock:not(.mobile-expanded) .mobile-compact-only {
+    display: inline-flex;
+  }
+
+  .barista-dock:not(.mobile-expanded) .compact-phase-bar.mobile-compact-only {
+    display: flex;
+  }
+
+  .barista-dock.mobile-expanded .mobile-compact-only {
+    display: none !important;
+  }
+
   .dock-top-strip {
-    padding: 6px 8px;
+    padding: 5px 8px;
   }
 
   .drink-chip {
-    min-height: 32px;
-    padding: 5px 10px;
+    min-height: 36px;
+    padding: 5px 11px;
     font-size: 11.5px;
   }
 
   .drink-scroll-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
 
   .dock-collapse-btn {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
+    display: none;
   }
 
   .step-rail {
-    padding: 5px 8px;
-    gap: 4px;
+    padding: 2px 6px;
+    gap: 3px;
   }
 
   .step-chip {
-    min-height: 34px;
-    padding: 5px 9px;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 4px 3px;
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+    border-radius: 8px;
+  }
+
+  /* Lean Compact Body */
+  .barista-dock:not(.mobile-expanded) .dock-body {
+    padding: 3px 8px;
+    gap: 3px;
+  }
+
+  .barista-dock.mobile-expanded .dock-body {
+    padding: 9px 11px;
+    gap: 8px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .control-box {
+    padding: 4px 9px;
+    gap: 1px;
+    border-radius: 11px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .control-row {
+    line-height: 1.15;
+  }
+
+  .barista-dock:not(.mobile-expanded) .control-label,
+  .barista-dock:not(.mobile-expanded) .control-value {
     font-size: 11.5px;
   }
 
-  .dock-body {
-    padding: 8px 11px;
-    gap: 7px;
+  .barista-dock:not(.mobile-expanded) input[type='range'] {
+    min-height: 20px;
+    height: 20px;
   }
 
+  .mobile-sweet-badge {
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--surface-muted);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .compact-phase-bar {
+    align-items: center;
+    gap: 7px;
+    background: #231b16;
+    color: #f6eadb;
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .compact-phase-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8f7e6e;
+    flex-shrink: 0;
+  }
+
+  .compact-phase-dot.live {
+    background: #eb9d50;
+    box-shadow: 0 0 8px rgba(235, 157, 80, 0.85);
+  }
+
+  .compact-phase-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #f5d5a8;
+  }
+
+  .compact-phase-target {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #bfb0a0;
+    flex-shrink: 0;
+  }
+
+  /* Compact WDT Stadium Track vs Full Circular Pad when Expanded */
+  .barista-dock:not(.mobile-expanded) .wdt-pad {
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .wdt-ring {
+    width: auto;
+    height: 24px;
+    border-radius: 999px;
+    padding: 0 12px;
+    font-size: 10.5px;
+    border-width: 1.5px;
+  }
+
+  .barista-dock.mobile-expanded .wdt-pad {
+    height: 76px;
+  }
+
+  /* Compact Steam Depth Scale & Badge */
+  .barista-dock:not(.mobile-expanded) .depth-scale {
+    font-size: 9.5px;
+    line-height: 1.1;
+  }
+
+  .barista-dock:not(.mobile-expanded) .steam-zone-badge {
+    font-size: 10.5px;
+    padding: 1px 7px;
+  }
+
+  /* Compact Serve Scorecard */
+  .barista-dock:not(.mobile-expanded) .score-hero {
+    padding: 5px 9px;
+    gap: 9px;
+    border-radius: 11px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .score-circle {
+    width: 42px;
+    height: 42px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .score-circle strong {
+    font-size: 15.5px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .score-circle span {
+    font-size: 8px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .score-hero-meta {
+    font-size: 11px;
+  }
+
+  .barista-dock:not(.mobile-expanded) .flavor-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    margin-bottom: 2px;
+  }
+
+  /* Sticky Action Footer (always 1-thumb reachable!) */
   .dock-action-footer {
-    padding: 7px 10px 8px;
-    gap: 5px;
+    padding: 4px 8px 5px;
+    gap: 3px;
+  }
+
+  .dock-action-footer .control-row {
+    line-height: 1.15;
+  }
+
+  .dock-action-footer .control-label,
+  .dock-action-footer .control-value {
+    font-size: 11.5px;
+  }
+
+  .dock-action-footer .progress-track {
+    height: 5px;
   }
 
   .dock-action-footer .btn-primary,
   .dock-action-footer .btn-secondary,
   .dock-action-footer .btn-hold {
-    min-height: 40px;
-    padding: 9px 11px;
-    font-size: 13.5px;
+    min-height: 37px;
+    padding: 7px 10px;
+    font-size: 13px;
+    border-radius: 10px;
   }
 
   .control-box {
@@ -1465,7 +1779,7 @@ input[type='range'] {
   }
 
   .focus-btn {
-    min-height: 32px;
+    min-height: 36px;
     padding: 5px 10px;
     font-size: 11px;
   }
@@ -1482,50 +1796,90 @@ input[type='range'] {
     padding: 5px 6px;
   }
 
-  .wdt-pad {
-    height: 76px;
-  }
-
+  /* Clean Responsive Modals on 375×667 & 390×844 */
   .modal-backdrop {
-    padding: 10px;
+    padding: 8px;
   }
 
   .modal-sheet {
     border-radius: 18px;
-    max-height: 88vh;
-    max-height: 88dvh;
+    max-height: 90vh;
+    max-height: 90dvh;
   }
 
   .modal-header {
-    padding: 12px 14px 10px;
+    padding: 11px 14px 9px;
   }
 
   .modal-header h2 {
-    font-size: 18px;
+    font-size: 17px;
+  }
+
+  .modal-sub {
+    font-size: 11.5px;
   }
 
   .modal-tabs {
-    padding: 8px 12px;
+    padding: 7px 12px;
     gap: 6px;
   }
 
   .modal-tab {
     font-size: 12px;
-    padding: 7px 12px;
-    min-height: 34px;
+    padding: 6px 12px;
+    min-height: 36px;
   }
 
   .modal-content {
-    padding: 12px 14px;
+    padding: 11px 13px;
+  }
+
+  .option-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .roast-row {
+    gap: 6px;
+    margin-bottom: 11px;
+  }
+
+  .roast-row .option-card {
+    padding: 8px 8px;
+  }
+
+  .symptom-grid {
+    gap: 7px;
+  }
+
+  .symptom-card {
+    padding: 8px 9px;
+    min-height: 44px;
   }
 
   .modal-footer {
-    padding: 10px 14px;
+    padding: 9px 13px;
     flex-direction: column;
     align-items: stretch;
+    gap: 7px;
   }
 
   .modal-footer .btn-primary {
     width: 100%;
+    min-height: 40px;
+  }
+}
+
+/* Ultra-clean compact icon mark on narrow phones (< 460px) to guarantee zero top-bar crowding */
+@media (max-width: 459px) {
+  .brand {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+  }
+
+  .brand-text {
+    display: none;
   }
 }

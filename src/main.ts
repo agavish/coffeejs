@@ -39,7 +39,7 @@ class CoffeeCoachApp {
   private completedSteps = new Set<StepId>();
   private modalTab: 'machine' | 'grinder' | 'roast' = 'machine';
   private selectedSymptomId = 'sour';
-  private dockCollapsed = false;
+  private mobileDockExpanded = false;
   private stepAbort = new AbortController();
   private lastModalOpener: HTMLElement | null = null;
 
@@ -109,6 +109,11 @@ class CoffeeCoachApp {
   // DOM refs
   private setupSummaryEl = document.getElementById('setup-summary')!;
   private setupBtnShortEl = document.getElementById('setup-btn-short');
+  private mobileDrinkLabelEl = document.getElementById('mobile-drink-label');
+  private mobileRecipeMiniEl = document.getElementById('mobile-recipe-mini');
+  private mobileDrinkToggleBtn = document.getElementById('btn-mobile-drink-toggle');
+  private mobileSheetToggleBtn = document.getElementById('btn-mobile-sheet-toggle');
+  private mobileExpandLabelEl = document.getElementById('mobile-expand-label');
   private drinkPillsEl = document.getElementById('drink-pills')!;
   private stepRailEl = document.getElementById('step-rail')!;
   private dockBodyEl = document.getElementById('dock-body')!;
@@ -152,10 +157,49 @@ class CoffeeCoachApp {
     this.syncScene();
   }
 
+  private isNarrowMobile(): boolean {
+    return window.innerWidth < 680;
+  }
+
+  private setMobileDockExpanded(expanded: boolean): void {
+    this.mobileDockExpanded = expanded;
+    this.practiceDockEl.classList.toggle('mobile-expanded', expanded);
+    document.body.classList.toggle('mobile-dock-expanded', expanded);
+    this.mobileSheetToggleBtn?.setAttribute('aria-expanded', String(expanded));
+    this.mobileDrinkToggleBtn?.setAttribute('aria-expanded', String(expanded));
+    if (this.mobileExpandLabelEl) {
+      this.mobileExpandLabelEl.textContent = expanded ? '▾ Less' : '▲ More';
+    }
+    if (expanded && this.telemetryChart) {
+      requestAnimationFrame(() => {
+        this.telemetryChart?.resize();
+        this.telemetryChart?.render();
+      });
+    }
+  }
+
+  private collapseMobileDockIfNeeded(): void {
+    if (this.mobileDockExpanded && this.isNarrowMobile()) {
+      this.setMobileDockExpanded(false);
+    }
+  }
+
+  private updateMobileSheetSummary(): void {
+    if (this.mobileDrinkLabelEl) {
+      this.mobileDrinkLabelEl.textContent = this.drink.shortName;
+    }
+    if (this.mobileRecipeMiniEl && this.recipe) {
+      this.mobileRecipeMiniEl.textContent =
+        this.machine.portafilterMm > 0
+          ? `${this.recipe.doseG}g→${this.recipe.yieldG}${this.recipe.unitLabel}`
+          : `${this.recipe.yieldG}${this.recipe.unitLabel}`;
+    }
+  }
+
   private renderMachineTip(title: string, body: string): string {
     const isDesktop = window.innerWidth >= 680;
     return `
-      <details class="machine-callout-details" ${isDesktop ? 'open' : ''}>
+      <details class="machine-callout-details mobile-detail-only" ${isDesktop ? 'open' : ''}>
         <summary>${title}</summary>
         <p>${body}</p>
       </details>
@@ -287,6 +331,7 @@ class CoffeeCoachApp {
       this.grindSetting = this.recipe.idealGrindSetting;
     }
     this.autoSteamMode = this.machine.capabilities.hasAutoSteam && !this.machine.capabilities.hasManualSteam;
+    this.updateMobileSheetSummary();
   }
 
   private resetSessionState(): void {
@@ -352,15 +397,37 @@ class CoffeeCoachApp {
       this.scene.resetView();
     });
 
-    const toggleDockBtn = document.getElementById('btn-toggle-dock')!;
-    toggleDockBtn.addEventListener('click', () => {
+    const toggleMobileSheet = () => {
       this.sound.playClick(600);
-      this.dockCollapsed = !this.dockCollapsed;
-      this.practiceDockEl.classList.toggle('collapsed', this.dockCollapsed);
-      document.body.classList.toggle('dock-collapsed', this.dockCollapsed);
-      toggleDockBtn.setAttribute('aria-expanded', String(!this.dockCollapsed));
-      toggleDockBtn.textContent = this.dockCollapsed ? '▴' : '▾';
-    });
+      this.setMobileDockExpanded(!this.mobileDockExpanded);
+    };
+    this.mobileSheetToggleBtn?.addEventListener('click', toggleMobileSheet);
+    this.mobileDrinkToggleBtn?.addEventListener('click', toggleMobileSheet);
+
+    const toggleDockBtn = document.getElementById('btn-toggle-dock');
+    toggleDockBtn?.addEventListener('click', toggleMobileSheet);
+
+    // Tapping on the 3D canvas above an expanded mobile sheet collapses it cleanly back to Compact mode
+    document.getElementById('canvas-wrap')?.addEventListener(
+      'pointerdown',
+      () => {
+        this.collapseMobileDockIfNeeded();
+      },
+      { passive: true }
+    );
+
+    // Keep --mobile-dock-h synced to actual dock height so ↺ Reset sits cleanly above the dock
+    const syncDockHeightVar = () => {
+      const h = Math.round(this.practiceDockEl.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--mobile-dock-h', `${h}px`);
+      }
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      const dockObserver = new ResizeObserver(syncDockHeightVar);
+      dockObserver.observe(this.practiceDockEl);
+    }
+    syncDockHeightVar();
 
     document.getElementById('btn-drinks-more')?.addEventListener('click', () => {
       this.sound.playClick(680);
@@ -430,10 +497,13 @@ class CoffeeCoachApp {
       if (e.target === this.coachModalEl) this.closeAllModals();
     });
 
-    // Global Escape closes open modals & restores keyboard focus!
+    // Global Escape closes open modals (or collapses expanded mobile sheet) & restores keyboard focus!
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const hadModal =
+          !this.setupModalEl.classList.contains('hidden') || !this.coachModalEl.classList.contains('hidden');
         this.closeAllModals();
+        if (!hadModal) this.collapseMobileDockIfNeeded();
       }
     });
   }
@@ -678,6 +748,7 @@ class CoffeeCoachApp {
       return;
     }
     if (this.doseG >= this.recipe.doseG + 2) return;
+    this.collapseMobileDockIfNeeded();
     this.isGrinding = true;
     const norm = (this.grindSetting - this.grinder.dialMin) / Math.max(0.01, this.grinder.dialMax - this.grinder.dialMin);
     this.sound.startGrinder(1 - norm, this.getGrinderAcousticStyle());
@@ -710,6 +781,7 @@ class CoffeeCoachApp {
     if (this.setupBtnShortEl) {
       this.setupBtnShortEl.textContent = `${this.machine.shortName} ▾`;
     }
+    this.updateMobileSheetSummary();
 
     this.teleWeightWrap.classList.toggle('hidden', this.machine.portafilterMm === 0);
     this.telePressureWrap.classList.toggle('hidden', !this.machine.hasPressureGauge && !cap.canProfilePressure);
@@ -734,6 +806,7 @@ class CoffeeCoachApp {
         this.resetSessionState();
         this.updateHeaderSummary();
         this.renderDrinkBar();
+        this.collapseMobileDockIfNeeded();
         this.goToStep(this.getStepsForSetup()[0].id, false);
       });
     });
@@ -828,7 +901,7 @@ class CoffeeCoachApp {
 
     this.dockBodyEl.innerHTML = `
       ${this.renderPowerOffBanner()}
-      <div class="step-header-row">
+      <div class="step-header-row mobile-detail-only">
         <div>
           <div class="step-kicker">${m.shortName} · ${m.portafilterMm}mm ${this.singleBasketMode ? 'Single' : 'Double'}</div>
           <h2 class="step-heading">Grind ${this.recipe.doseG}g for ${this.drink.name}</h2>
@@ -839,7 +912,7 @@ class CoffeeCoachApp {
         </div>
       </div>
 
-      <div class="recipe-strip">
+      <div class="recipe-strip mobile-detail-only">
         <div class="recipe-cell"><span>Dose</span><strong>${this.recipe.doseG}g</strong></div>
         <div class="recipe-cell"><span>Yield (1:${this.recipe.ratio})</span><strong>${this.recipe.yieldG}g</strong></div>
         <div class="recipe-cell"><span>Target</span><strong>${this.recipe.timeMinS}–${this.recipe.timeMaxS}s</strong></div>
@@ -850,7 +923,7 @@ class CoffeeCoachApp {
       ${
         m.capabilities.canAdjustTemp
           ? isFlair
-            ? `<div class="control-box">
+            ? `<div class="control-box mobile-detail-only">
                 <div class="control-row">
                   <span class="control-label">Brew Head Pre-Heat</span>
                   <span class="control-value" id="pid-val">${this.pidTempC}°C</span>
@@ -861,7 +934,7 @@ class CoffeeCoachApp {
                   <button class="${this.pidTempC > 94 ? 'btn-primary' : 'btn-secondary'}" data-flair-temp="96" style="padding:7px; font-size:12px">High 96°C</button>
                 </div>
               </div>`
-            : `<div class="control-box">
+            : `<div class="control-box mobile-detail-only">
                 <div class="control-row">
                   <span class="control-label">PID Brew Temperature</span>
                   <div class="pill-stepper">
@@ -877,18 +950,21 @@ class CoffeeCoachApp {
 
       <div class="control-box">
         <div class="control-row">
-          <span class="control-label">${g.shortName} (${g.adjustmentType})</span>
-          <span class="control-value" id="grind-val-label">${g.dialUnit} ${this.grindSetting}</span>
+          <span class="control-label">${g.shortName} <span class="mobile-detail-only">(${g.adjustmentType})</span></span>
+          <span class="control-value-group">
+            <span class="mobile-compact-only mobile-sweet-badge">~${this.recipe.idealGrindSetting}</span>
+            <span class="control-value" id="grind-val-label">${g.dialUnit} ${this.grindSetting}</span>
+          </span>
         </div>
         <input id="grind-slider" type="range" min="${g.dialMin}" max="${g.dialMax}" step="${g.dialStep}" value="${this.grindSetting}" />
-        <div class="sweet-hint">
+        <div class="sweet-hint mobile-detail-only">
           <span>← Finer</span>
           <span>Sweet spot: ~${this.recipe.idealGrindSetting}</span>
           <span>Coarser →</span>
         </div>
       </div>
 
-      <p class="tip-note"><strong>${rp.label} (${this.pidTempC}°C):</strong> ${rp.summary}</p>
+      <p class="tip-note mobile-detail-only"><strong>${rp.label} (${this.pidTempC}°C):</strong> ${rp.summary}</p>
     `;
 
     // Sticky Action-First Footer (always visible above the fold on mobile & desktop!)
@@ -913,6 +989,7 @@ class CoffeeCoachApp {
 
     document.getElementById('btn-focus-station')!.addEventListener('click', () => {
       this.sound.playClick(640);
+      this.collapseMobileDockIfNeeded();
       this.scene.focusStation('grind');
     });
 
@@ -979,7 +1056,7 @@ class CoffeeCoachApp {
 
     this.dockBodyEl.innerHTML = `
       ${this.renderPowerOffBanner()}
-      <div class="step-header-row">
+      <div class="step-header-row mobile-detail-only">
         <div>
           <div class="step-kicker">Puck Prep · Prevent Channeling</div>
           <h2 class="step-heading">Distribute (WDT) &amp; Tamp</h2>
@@ -998,7 +1075,7 @@ class CoffeeCoachApp {
           <div class="wdt-ring">${wdtPct >= 95 ? 'Fluffy &amp; Even ✓' : 'Swirl in circles'}</div>
           <div class="wdt-dot" id="wdt-dot"></div>
         </div>
-        <div class="progress-track">
+        <div class="progress-track mobile-detail-only">
           <div class="progress-fill ${wdtPct >= 90 ? 'sage' : ''}" id="wdt-bar" style="width:${wdtPct}%"></div>
         </div>
       </div>
@@ -1022,6 +1099,7 @@ class CoffeeCoachApp {
 
     document.getElementById('btn-focus-station')!.addEventListener('click', () => {
       this.sound.playClick(640);
+      this.collapseMobileDockIfNeeded();
       this.scene.focusStation('prep');
     });
 
@@ -1131,7 +1209,7 @@ class CoffeeCoachApp {
 
     this.dockBodyEl.innerHTML = `
       ${this.renderPowerOffBanner()}
-      <div class="step-header-row">
+      <div class="step-header-row mobile-detail-only">
         <div>
           <div class="step-kicker">${m.shortName} · ${m.tier}</div>
           <h2 class="step-heading">${isAuto ? `Brew ${this.drink.name} (${this.recipe.yieldG}${unit})` : `Pull ${this.recipe.yieldG}${unit} (${this.recipe.timeMinS}–${this.recipe.timeMaxS}s)`}</h2>
@@ -1141,9 +1219,9 @@ class CoffeeCoachApp {
 
       ${
         !cap.canSteamMilk
-          ? `<div class="capability-badge">☕ Coffee-only machine (no built-in steam wand)</div>`
+          ? `<div class="capability-badge mobile-detail-only">☕ Coffee-only machine (no built-in steam wand)</div>`
           : cap.automation === 'super-auto'
-          ? `<div class="capability-badge">✨ Fully automatic: grinds, tamps &amp; froths for you</div>`
+          ? `<div class="capability-badge mobile-detail-only">✨ Fully automatic: grinds, tamps &amp; froths for you</div>`
           : ''
       }
 
@@ -1151,7 +1229,7 @@ class CoffeeCoachApp {
 
       ${
         m.controlStyle === 'nespresso-essenza'
-          ? `<div class="btn-row">
+          ? `<div class="btn-row ${this.capsuleOpen ? '' : 'mobile-detail-only'}">
               <button id="btn-capsule-lever" class="btn-secondary" style="padding:8px; font-size:12px">
                 ${this.capsuleOpen ? 'Close Capsule Lever ✓' : 'Lift Capsule Lever'}
               </button>
@@ -1167,9 +1245,9 @@ class CoffeeCoachApp {
                 <span class="control-value" id="strength-val">${this.autoStrength} / 8 Beans</span>
               </div>
               <input id="strength-slider" type="range" min="1" max="8" step="1" value="${this.autoStrength}" />
-              <div class="sweet-hint"><span>Mild (6g)</span><span>Balanced (5–6)</span><span>Intense (16g)</span></div>
+              <div class="sweet-hint mobile-detail-only"><span>Mild (6g)</span><span>Balanced (5–6)</span><span>Intense (16g)</span></div>
             </div>
-            <div class="control-box">
+            <div class="control-box mobile-detail-only">
               <div class="control-row">
                 <span class="control-label">Brew Temperature</span>
                 <span class="control-value" id="pid-val">${this.pidTempC}°C</span>
@@ -1185,7 +1263,7 @@ class CoffeeCoachApp {
 
       ${
         m.portafilterMm > 0
-          ? `<div class="btn-row">
+          ? `<div class="btn-row mobile-detail-only">
               <button id="btn-pf-bottomless" class="${this.portafilterStyle === 'bottomless' ? 'btn-primary' : 'btn-secondary'}" style="padding:7px 9px; font-size:12px">Bottomless (Naked)</button>
               <button id="btn-pf-spout" class="${this.portafilterStyle === 'double-spout' ? 'btn-primary' : 'btn-secondary'}" style="padding:7px 9px; font-size:12px">Double Spout</button>
             </div>`
@@ -1194,17 +1272,22 @@ class CoffeeCoachApp {
 
       ${
         !isAuto
-          ? `<div class="chart-wrap">
+          ? `<div class="chart-wrap mobile-detail-only">
               <div class="chart-header">
                 <span class="chart-legend-p">● Pressure (bar)</span>
                 <span id="shot-visual-phase" style="color:#f5d5a8">${this.getExtractionStageLabel()}</span>
                 <span class="chart-legend-f">● Flow</span>
               </div>
               <canvas class="chart-canvas" id="telemetry-canvas"></canvas>
+            </div>
+            <div class="compact-phase-bar mobile-compact-only">
+              <span class="compact-phase-dot ${this.isPulling ? 'live' : ''}" id="compact-phase-dot"></span>
+              <span class="compact-phase-label" id="shot-visual-phase-mini">${this.getExtractionStageLabel()}</span>
+              <span class="compact-phase-target">${this.recipe.timeMinS}–${this.recipe.timeMaxS}s</span>
             </div>`
-          : `<div class="control-box" style="background:#261d17; border-color:#443429; padding:8px 11px">
+          : `<div class="control-box" style="background:#261d17; border-color:#443429; padding:7px 10px">
               <div class="control-row">
-                <span class="control-label" style="color:#b8aa9c; font-size:11px">LIVE MACHINE CYCLE</span>
+                <span class="control-label" style="color:#b8aa9c; font-size:10.5px">LIVE CYCLE</span>
                 <span id="shot-visual-phase" style="color:#f5d5a8; font-weight:700; font-size:12px">${this.getExtractionStageLabel()}</span>
               </div>
             </div>`
@@ -1218,7 +1301,7 @@ class CoffeeCoachApp {
                 <span class="control-value" id="paddle-val-label">${Math.round(this.flowPaddlePos * 100)}%</span>
               </div>
               <input id="paddle-slider" type="range" min="0" max="1" step="0.02" value="${this.flowPaddlePos}" />
-              <div class="btn-row">
+              <div class="btn-row mobile-detail-only">
                 <button class="btn-secondary" data-paddle-preset="0.12" style="padding:5px; font-size:11px">Bloom (2 bar)</button>
                 <button class="btn-secondary" data-paddle-preset="0.88" style="padding:5px; font-size:11px">Peak (9 bar)</button>
                 <button class="btn-secondary" data-paddle-preset="0.56" style="padding:5px; font-size:11px">Taper (6 bar)</button>
@@ -1227,7 +1310,7 @@ class CoffeeCoachApp {
           : ''
       }
 
-      <p class="tip-note"><strong>Pro Tip:</strong> ${isFlair && this.drink.needsHotWater ? 'Flair 58 has no hot-water boiler—top up your Americano directly from your kettle (~110ml at 90°C).' : m.guides.pullTip}</p>
+      <p class="tip-note mobile-detail-only"><strong>Pro Tip:</strong> ${isFlair && this.drink.needsHotWater ? 'Flair 58 has no hot-water boiler—top up your Americano directly from your kettle (~110ml at 90°C).' : m.guides.pullTip}</p>
     `;
 
     // Sticky Action-First Footer (always above the fold on mobile!)
@@ -1251,6 +1334,7 @@ class CoffeeCoachApp {
 
     document.getElementById('btn-focus-station')!.addEventListener('click', () => {
       this.sound.playClick(640);
+      this.collapseMobileDockIfNeeded();
       this.scene.focusStation('pull');
     });
 
@@ -1377,6 +1461,7 @@ class CoffeeCoachApp {
     }
     this.sound.playSwitchSound(this.getSwitchStyle());
     if (!this.isPulling) {
+      this.collapseMobileDockIfNeeded();
       if (this.machine.controlStyle === 'nespresso-essenza' && this.capsuleOpen) {
         this.capsuleOpen = false;
         this.capsuleLoaded = true;
@@ -1410,6 +1495,7 @@ class CoffeeCoachApp {
       }
 
       this.renderPullButtonState();
+      this.updateStepLiveDOM();
       this.ensureSimLoop();
     } else {
       const wasJura = this.machine.controlStyle === 'jura-e8';
@@ -1470,7 +1556,7 @@ class CoffeeCoachApp {
 
     this.dockBodyEl.innerHTML = `
       ${this.renderPowerOffBanner()}
-      <div class="step-header-row">
+      <div class="step-header-row mobile-detail-only">
         <div>
           <div class="step-kicker">${m.shortName} · ${d.needsMilk ? `${d.milkVolumeMl}ml Microfoam Coach` : 'Steam Wand Practice'}</div>
           <h2 class="step-heading">Steam Milk${d.needsMilk ? ` for ${d.shortName}` : ''}</h2>
@@ -1480,7 +1566,7 @@ class CoffeeCoachApp {
 
       ${
         isMuted
-          ? `<div class="mute-nudge">
+          ? `<div class="mute-nudge mobile-detail-only">
               <span>🔇 Sound is muted — unmute to hear steam cues</span>
               <button id="btn-unmute-steam">Unmute</button>
             </div>`
@@ -1489,7 +1575,7 @@ class CoffeeCoachApp {
 
       ${
         canToggleAuto
-          ? `<div class="btn-row">
+          ? `<div class="btn-row mobile-detail-only">
               <button id="btn-steam-manual" class="${!this.autoSteamMode ? 'btn-primary' : 'btn-secondary'}" style="padding:7px; font-size:12px">Manual Wand</button>
               <button id="btn-steam-auto" class="${this.autoSteamMode ? 'btn-primary' : 'btn-secondary'}" style="padding:7px; font-size:12px">Auto-Steam Sensor</button>
             </div>`
@@ -1511,11 +1597,11 @@ class CoffeeCoachApp {
                 <span class="control-value">${this.autoFoamLevel === 1 ? 'Flat White (1)' : this.autoFoamLevel === 2 ? 'Latte (2)' : 'Cappuccino (3)'}</span>
               </div>
               <input id="auto-foam-slider" type="range" min="1" max="3" step="1" value="${this.autoFoamLevel}" />
-              <div class="control-row" style="margin-top:4px">
+              <div class="control-row mobile-detail-only" style="margin-top:4px">
                 <span class="control-label">Auto-Steam Target Temp</span>
                 <span class="control-value">${targetTemp}°C</span>
               </div>
-              <div class="btn-row">
+              <div class="btn-row mobile-detail-only">
                 <button class="${this.autoTempLevel === 1 ? 'btn-primary' : 'btn-secondary'}" data-auto-temp="1" style="padding:6px; font-size:11.5px">Warm 55°C</button>
                 <button class="${this.autoTempLevel === 2 ? 'btn-primary' : 'btn-secondary'}" data-auto-temp="2" style="padding:6px; font-size:11.5px">Ideal 60°C</button>
                 <button class="${this.autoTempLevel === 3 ? 'btn-primary' : 'btn-secondary'}" data-auto-temp="3" style="padding:6px; font-size:11.5px">Hot 65°C</button>
@@ -1534,7 +1620,7 @@ class CoffeeCoachApp {
         }
       </div>
 
-      <p class="tip-note"><strong>Science:</strong> Stretch only while cold (&lt;37°C), then sink to vortex until <strong>${targetTemp}°C</strong>. Stretching warm milk makes coarse bubbles.</p>
+      <p class="tip-note mobile-detail-only"><strong>Science:</strong> Stretch only while cold (&lt;37°C), then sink to vortex until <strong>${targetTemp}°C</strong>. Stretching warm milk makes coarse bubbles.</p>
     `;
 
     // Sticky Action-First Footer (always above the fold on mobile!)
@@ -1558,6 +1644,7 @@ class CoffeeCoachApp {
 
     document.getElementById('btn-focus-station')!.addEventListener('click', () => {
       this.sound.playClick(640);
+      this.collapseMobileDockIfNeeded();
       this.scene.focusStation('steam');
     });
 
@@ -1625,6 +1712,7 @@ class CoffeeCoachApp {
     }
     this.sound.playSwitchSound(this.getSwitchStyle());
     if (!this.isSteaming) {
+      this.collapseMobileDockIfNeeded();
       if (this.steamFinished) {
         this.milkTempC = 4;
         this.milkStretchS = 0;
@@ -1770,7 +1858,7 @@ class CoffeeCoachApp {
     const ev = this.lastEvaluation;
     if (!ev) {
       this.dockBodyEl.innerHTML = `
-        <div class="step-header-row">
+        <div class="step-header-row mobile-detail-only">
           <div>
             <div class="step-kicker">Cup Empty · ${this.machine.shortName}</div>
             <h2 class="step-heading">Pull Your ${this.drink.shortName} First</h2>
@@ -1795,7 +1883,7 @@ class CoffeeCoachApp {
     const unit = this.recipe.unitLabel;
 
     this.dockBodyEl.innerHTML = `
-      <div class="step-header-row">
+      <div class="step-header-row mobile-detail-only">
         <div>
           <div class="step-kicker">Cup Ready · ${this.machine.shortName}</div>
           <h2 class="step-heading">Your ${this.drink.name}</h2>
@@ -1808,21 +1896,22 @@ class CoffeeCoachApp {
           <strong>${ev.score}</strong>
           <span>/ 100</span>
         </div>
-        <div>
+        <div class="score-hero-info">
           <div class="flavor-tag ${isWarn ? 'warn' : ''}">${ev.flavorTag}</div>
-          <div style="font-size:12px; color:var(--ink-muted)">
+          <div class="score-hero-meta">
             <strong>${ev.extractionPct}% EY</strong> · ${this.yieldG.toFixed(0)}${unit} in ${this.shotTimeS.toFixed(0)}s
             ${ev.milkScore !== undefined ? ` · Milk ${ev.milkScore}/100` : ''}
           </div>
         </div>
+        <button id="btn-serve-expand-notes" class="mobile-compact-only focus-btn">▲ Notes</button>
       </div>
 
-      <div class="machine-callout">
+      <div class="machine-callout mobile-detail-only">
         <strong>Tasting Notes:</strong> ${ev.shotDiagnosis}
         ${ev.milkDiagnosis ? `<br /><br /><strong>Milk Texture:</strong> ${ev.milkDiagnosis}` : ''}
       </div>
 
-      <div class="control-box">
+      <div class="control-box mobile-detail-only">
         <span class="control-label">Next-Shot Dial-In Tip</span>
         <p style="font-size:12.5px; color:var(--ink); line-height:1.45">${ev.nextFix}</p>
         <p class="tip-note"><strong>Cleanup:</strong> ${this.machine.guides.cleanUp}</p>
@@ -1838,8 +1927,14 @@ class CoffeeCoachApp {
       </div>
     `;
 
+    document.getElementById('btn-serve-expand-notes')?.addEventListener('click', () => {
+      this.sound.playClick(640);
+      this.setMobileDockExpanded(true);
+    });
+
     document.getElementById('btn-focus-station')!.addEventListener('click', () => {
       this.sound.playClick(640);
+      this.collapseMobileDockIfNeeded();
       this.scene.focusStation('serve');
     });
 
@@ -2342,8 +2437,13 @@ class CoffeeCoachApp {
       const lbl = document.getElementById('pull-yield-label');
       const bar = document.getElementById('pull-bar');
       const phaseEl = document.getElementById('shot-visual-phase');
+      const phaseMiniEl = document.getElementById('shot-visual-phase-mini');
+      const phaseDot = document.getElementById('compact-phase-dot');
+      const stageText = this.getExtractionStageLabel();
       if (lbl) lbl.textContent = `${this.yieldG.toFixed(1)}${unit} / ${this.recipe.yieldG}${unit} · ${this.shotTimeS.toFixed(1)}s`;
-      if (phaseEl) phaseEl.textContent = this.getExtractionStageLabel();
+      if (phaseEl) phaseEl.textContent = stageText;
+      if (phaseMiniEl) phaseMiniEl.textContent = stageText;
+      if (phaseDot) phaseDot.classList.toggle('live', this.isPulling);
       if (bar) {
         bar.style.width = `${Math.min(100, (this.yieldG / this.recipe.yieldG) * 100)}%`;
         bar.classList.toggle('sage', this.yieldG >= this.recipe.yieldG * 0.9);

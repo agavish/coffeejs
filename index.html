@@ -108,13 +108,27 @@
       <!-- 3D Camera Controls (Bottom-Left on Desktop, Lower-Left Thumb Arc on Mobile) -->
       <div class="viewport-controls" id="viewport-controls">
         <button id="btn-reset-view" class="camera-pill" title="Reset 3D camera to default view">
-          ↺ Reset View
+          <span class="label-full">↺ Reset View</span>
+          <span class="label-short">↺ Reset</span>
         </button>
         <span class="orbit-hint">Click machine buttons · Drag to orbit · Scroll to zoom</span>
       </div>
 
       <!-- Unified Live Machine-Aware Control Dock -->
       <main class="barista-dock" id="practice-dock">
+        <div class="mobile-sheet-bar" id="mobile-sheet-bar">
+          <button id="btn-mobile-drink-toggle" class="mobile-drink-pill" aria-label="Switch drink or view details" aria-expanded="false">
+            <span class="mobile-drink-dot" aria-hidden="true"></span>
+            <span id="mobile-drink-label">Espresso</span>
+            <span class="mobile-drink-meta" id="mobile-recipe-mini">18g→36g</span>
+            <span class="mobile-drink-caret" aria-hidden="true">▾</span>
+          </button>
+          <button id="btn-mobile-sheet-toggle" class="mobile-expand-btn" aria-label="Expand details and drinks" aria-expanded="false" aria-controls="dock-body">
+            <span class="mobile-grabber" aria-hidden="true"></span>
+            <span id="mobile-expand-label">▲ More</span>
+          </button>
+        </div>
+
         <div class="dock-top-strip">
           <div class="drink-pills" id="drink-pills" role="tablist" aria-label="Available drinks for this machine"></div>
           <button id="btn-drinks-more" class="drink-scroll-btn" aria-label="More drinks" title="Scroll more drinks">›</button>

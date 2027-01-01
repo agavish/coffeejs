@@ -218,7 +218,7 @@ export class CoffeeBarScene {
     this.controls.enablePan = true;
     this.controls.enableZoom = true;
     this.controls.minDistance = 1.25;
-    this.controls.maxDistance = 7.5;
+    this.controls.maxDistance = 9.5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.minPolarAngle = 0.12;
     this.controls.addEventListener('start', () => {
@@ -892,9 +892,11 @@ export class CoffeeBarScene {
     const centerY = this.machineSpec.visual.height * 0.5;
 
     if (isNarrowMobile) {
-      const dist = Math.max(4.75, (hasStandaloneGrinder ? 3.75 : 3.2) / Math.max(0.48, aspect));
-      this.desiredTarget.set(centerX, centerY - 0.44, 0.1);
-      this.desiredCamPos.set(centerX + 0.3, centerY + 0.38, dist);
+      const mobileCenterX = hasStandaloneGrinder ? -0.14 : 0.28;
+      const dist = Math.max(5.6, (hasStandaloneGrinder ? 3.92 : 3.42) / Math.max(0.45, aspect));
+      const mobileYOffset = aspect > 0.52 ? 0.19 : 0.25;
+      this.desiredTarget.set(mobileCenterX, centerY - mobileYOffset, 0.1);
+      this.desiredCamPos.set(mobileCenterX + 0.26, centerY + 0.42, dist);
     } else {
       const sideShift = w < 1050 ? 0.62 : 0.52;
       const dist = hasStandaloneGrinder ? 5.05 : 4.42;
@@ -927,7 +929,8 @@ export class CoffeeBarScene {
     const w = this.container.clientWidth || 1024;
     const isNarrowMobile = w < 680;
     const sideShift = isNarrowMobile ? 0 : 0.32;
-    const yShift = isNarrowMobile ? -0.26 : 0;
+    const yShift = isNarrowMobile ? -0.14 : 0;
+    const zScale = isNarrowMobile ? 1.28 : 1.0;
 
     if (station === 'overview') {
       this.resetView();
@@ -940,25 +943,25 @@ export class CoffeeBarScene {
     if (station === 'grind') {
       if (usingBuiltIn) {
         this.desiredTarget.set(-0.14 + sideShift, 0.92 + yShift, 0.14);
-        this.desiredCamPos.set(-0.55 + sideShift, 1.38, 2.55);
+        this.desiredCamPos.set(-0.55 + sideShift, 1.38, 0.14 + 2.41 * zScale);
       } else {
         this.desiredTarget.set(-1.18 + sideShift, 0.58 + yShift, 0.12);
-        this.desiredCamPos.set(-1.0 + sideShift, 1.18, 2.35);
+        this.desiredCamPos.set(-1.0 + sideShift, 1.18, 0.12 + 2.23 * zScale);
       }
     } else if (station === 'prep') {
-      this.desiredTarget.set(-0.48 + sideShift * 0.6, 0.14 + yShift * 0.5, 0.82);
-      this.desiredCamPos.set(-0.48 + sideShift * 0.6, 1.18, 2.05);
+      this.desiredTarget.set(-0.48 + sideShift * 0.6, 0.14 + yShift * 0.6, 0.82);
+      this.desiredCamPos.set(-0.48 + sideShift * 0.6, 1.18, 0.82 + 1.23 * zScale);
     } else if (station === 'pull') {
       this.desiredTarget.set(gh.x + sideShift * 0.6, gh.y - 0.24 + yShift * 0.7, gh.z);
-      this.desiredCamPos.set(gh.x + 0.24 + sideShift * 0.6, gh.y + 0.08, gh.z + 2.25);
+      this.desiredCamPos.set(gh.x + 0.24 + sideShift * 0.6, gh.y + 0.08, gh.z + 2.25 * zScale);
     } else if (station === 'steam') {
       const tip = this.getSteamTipWorldPos();
       const side = this.machineSpec.visual.wandSide === 'right' ? 0.38 : -0.38;
-      this.desiredTarget.set(tip.x + sideShift * 0.5, tip.y - 0.08 + yShift * 0.5, tip.z);
-      this.desiredCamPos.set(tip.x + side + sideShift * 0.5, tip.y + 0.62, tip.z + 1.55);
+      this.desiredTarget.set(tip.x + sideShift * 0.5, tip.y - 0.08 + yShift * 0.6, tip.z);
+      this.desiredCamPos.set(tip.x + side + sideShift * 0.5, tip.y + 0.62, tip.z + 1.55 * zScale);
     } else if (station === 'serve') {
-      this.desiredTarget.set(gh.x + sideShift * 0.5, 0.34 + yShift * 0.5, gh.z);
-      this.desiredCamPos.set(gh.x + 0.52 + sideShift * 0.5, 0.92, gh.z + 1.68);
+      this.desiredTarget.set(gh.x + sideShift * 0.5, 0.34 + yShift * 0.6, gh.z);
+      this.desiredCamPos.set(gh.x + 0.52 + sideShift * 0.5, 0.92, gh.z + 1.68 * zScale);
     }
 
     this.isGlidingCamera = true;
